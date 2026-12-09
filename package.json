@@ -1,0 +1,22 @@
+{
+  "name": "komori-order-system",
+  "version": "1.0.0",
+  "description": "小森食堂 桌邊點餐系統（工作坊範例，資料皆為虛構）",
+  "private": true,
+  "type": "commonjs",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
+  }
+}

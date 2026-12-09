@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>訂單狀態｜小森食堂（原型）</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+</head>
+<body>
+<div class="proto-bar"><b>原型示範</b><span>用同一個瀏覽器另開分頁打開 kitchen.html，按「接單」「已送餐」，這一頁會跟著變。</span></div>
+
+<main class="page" id="page"></main>
+
+<script src="data.js"></script>
+<script>
+/* 訂單狀態頁：每隔一段時間查一次訂單，查到「已完成」才停 */
+const id = Number(new URLSearchParams(location.search).get('id'));
+const page = document.getElementById('page');
+let timer = null;
+
+function render(order) {
+  if (!order) {
+    page.innerHTML = '<div class="shop"><h1>小森食堂</h1><span>訂單狀態</span></div><div class="card state"><strong>找不到這筆訂單</strong><a class="btn secondary" href="order.html">回到點餐頁</a></div>';
+    return;
+  }
+  const s = STATUS[order.status];
+  const idx = ['pending', 'preparing', 'completed'].indexOf(order.status);
+  const big = order.status === 'completed' ? `${s.customerText} ${money(order.total)}` : s.customerText;
+  const hint = { pending: '廚房接單後，這裡會自動更新。', preparing: '餐點正在做，做好會送到你的桌上。', completed: '謝謝光臨。' }[order.status];
+  page.innerHTML = `
+    <div class="shop"><h1>小森食堂</h1><span>訂單狀態</span></div>
+    <div class="card status-card" aria-live="polite">
+      <span class="badge ${order.status}">${s.label}</span>
+      <div class="big" id="statusText">${big}</div>
+      <div class="hint">${hint}</div>
+      <div class="steps">
+        ${['待接單', '準備中', '已完成'].map((t, i) => `<span class="s ${i <= idx ? 'on' : ''}"><span class="dot">${i + 1}</span>${t}</span>${i < 2 ? '<span class="bar"></span>' : ''}`).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <div class="meta"><span>訂單編號 #${order.id}</span><span>${order.tableNo} 號桌・${timeText(order.createdAt)} 送出</span></div>
+      <div class="rows">
+        ${order.items.map((l) => `<div class="r"><span>${l.name} ×${l.qty}</span><span>${money(l.price * l.qty)}</span></div>`).join('')}
+        <div class="r total"><span>合計</span><span>${money(order.total)}</span></div>
+      </div>
+    </div>
+    ${order.status === 'completed' ? '<a class="btn secondary block" href="order.html">再點一張</a>' : ''}`;
+}
+
+function poll() {
+  const order = FakeBackend.get(id);
+  render(order);
+  if (order && order.status !== 'completed') timer = setTimeout(poll, 1000); // 原型 1 秒查一次方便示範；正式版 5 秒
+}
+poll();
+</script>
+</body>
+</html>

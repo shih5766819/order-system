@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>點餐｜小森食堂（原型）</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+</head>
+<body>
+<!-- 原型專用：切換菜單的四種樣子。正式版沒有這一列，四種樣子由實際載入結果決定。 -->
+<div class="proto-bar" id="protoBar">
+  <b>原型示範：菜單的四種樣子</b>
+  <button data-state="loading">載入中</button>
+  <button data-state="ok" class="on">成功</button>
+  <button data-state="empty">空的</button>
+  <button data-state="error">出錯</button>
+  <button data-fail="1" id="failToggle">模擬送出失敗：關</button>
+</div>
+
+<main class="page">
+  <div class="shop"><h1>小森食堂</h1><span>桌邊點餐</span></div>
+
+  <div class="card field">
+    <label for="tableNo">桌號</label>
+    <select id="tableNo" class="select" aria-describedby="tableErr">
+      <option value="">請選擇桌號</option>
+    </select>
+    <div class="field-error" id="tableErr" role="alert">請選擇桌號</div>
+  </div>
+
+  <h2 class="section-title">菜單</h2>
+  <div class="card" id="menuBox" aria-live="polite"></div>
+</main>
+
+<div class="submit-bar">
+  <div class="inner">
+    <div class="banner danger" id="submitErr" role="alert">送出失敗，請再試一次</div>
+    <div class="sum"><span id="sumCount">還沒選餐點</span><span>合計 <b id="sumTotal">NT$0</b></span></div>
+    <button class="btn block big" id="submitBtn" disabled>送出訂單</button>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script>
+/* 點餐頁：事件（點擊）→ 狀態（記住的值）→ 畫面（照值重畫） */
+
+// ── 狀態：程式記住的值 ──
+const state = {
+  menuState: 'ok',   // loading｜ok｜empty｜error
+  tableNo: null,     // 還沒選是 null
+  cart: {},          // { 餐點編號: 數量 }
+  sending: false,
+  simulateFail: false,
+};
+
+const $ = (id) => document.getElementById(id);
+
+// ── 畫面：照狀態重畫 ──
+function render() {
+  const box = $('menuBox');
+  if (state.menuState === 'loading') {
+    box.innerHTML = '<div class="state"><div class="spinner" aria-hidden="true"></div><strong>菜單載入中</strong></div>';
+  } else if (state.menuState === 'empty') {
+    box.innerHTML = '<div class="state"><strong>今天的餐點都賣完了</strong><span>歡迎明天再來。</span></div>';
+  } else if (state.menuState === 'error') {
+    box.innerHTML = '<div class="state"><strong>菜單載入失敗</strong><span>連不上伺服器，請確認網路後再試一次。</span><button class="btn secondary" id="retryBtn">重試</button></div>';
+    $('retryBtn').addEventListener('click', loadMenu);
+  } else {
+    box.innerHTML = '<div class="menu">' + MENU.map((m) => {
+      const q = state.cart[m.id] || 0;
+      return `<div class="menu-item">
+        <span class="name">${m.name}</span><span class="price">${money(m.price)}</span>
+        <div class="stepper">
+          <button data-minus="${m.id}" aria-label="${m.name} 減一份" ${q === 0 ? 'disabled' : ''}>−</button>
+          <span class="qty" aria-label="${m.name} 數量">${q}</span>
+          <button data-plus="${m.id}" aria-label="${m.name} 加一份" ${q >= 20 ? 'disabled' : ''}>＋</button>
+        </div></div>`;
+    }).join('') + '</div>';
+  }
+  const lines = Object.entries(state.cart).filter(([, q]) => q > 0);
+  const count = lines.reduce((s, [, q]) => s + q, 0);
+  const total = lines.reduce((s, [id, q]) => s + MENU.find((m) => m.id === +id).price * q, 0);
+  $('sumCount').textContent = count ? `已選 ${count} 份` : '還沒選餐點';
+  $('sumTotal').textContent = money(total);
+  const btn = $('submitBtn');
+  btn.disabled = count === 0 || state.sending || state.menuState !== 'ok';
+  btn.textContent = state.sending ? '送出中' : '送出訂單';
+  document.querySelectorAll('#protoBar [data-state]').forEach((b) => b.classList.toggle('on', b.dataset.state === state.menuState));
+  $('failToggle').textContent = '模擬送出失敗：' + (state.simulateFail ? '開' : '關');
+  $('failToggle').classList.toggle('on', state.simulateFail);
+}
+
+// ── 事件：接收點擊，改掉狀態，再重畫 ──
+$('menuBox').addEventListener('click', (e) => {
+  const plus = e.target.closest('[data-plus]');
+  const minus = e.target.closest('[data-minus]');
+  if (plus) { const id = plus.dataset.plus; state.cart[id] = Math.min(20, (state.cart[id] || 0) + 1); }
+  if (minus) { const id = minus.dataset.minus; state.cart[id] = Math.max(0, (state.cart[id] || 0) - 1); }
+  if (plus || minus) { $('submitErr').classList.remove('show'); render(); }
+});
+
+$('tableNo').addEventListener('change', (e) => {
+  state.tableNo = e.target.value ? Number(e.target.value) : null;
+  if (state.tableNo) { $('tableErr').classList.remove('show'); $('tableNo').classList.remove('error'); }
+});
+
+$('submitBtn').addEventListener('click', () => {
+  if (!state.tableNo) {            // AC-03：沒選桌號，不送出
+    $('tableErr').classList.add('show');
+    $('tableNo').classList.add('error');
+    $('tableNo').focus();
+    return;
+  }
+  state.sending = true; render();
+  setTimeout(() => {               // 假裝等後端回應
+    state.sending = false;
+    if (state.simulateFail) {      // AC-09：送出失敗，已選的餐點保留
+      $('submitErr').classList.add('show'); render(); return;
+    }
+    const items = Object.entries(state.cart).filter(([, q]) => q > 0).map(([id, q]) => ({ id: +id, qty: q }));
+    const order = FakeBackend.create(state.tableNo, items);
+    location.href = 'status.html?id=' + order.id;
+  }, 600);
+});
+
+document.querySelectorAll('#protoBar [data-state]').forEach((b) => b.addEventListener('click', () => { state.menuState = b.dataset.state; render(); }));
+$('failToggle').addEventListener('click', () => { state.simulateFail = !state.simulateFail; render(); });
+
+function loadMenu() {
+  state.menuState = 'loading'; render();
+  setTimeout(() => { state.menuState = 'ok'; render(); }, 700);
+}
+
+TABLES.forEach((t) => { const o = document.createElement('option'); o.value = t; o.textContent = t + ' 號桌'; $('tableNo').appendChild(o); });
+loadMenu();
+</script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>廚房｜小森食堂（原型）</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+</head>
+<body>
+<div class="proto-bar"><b>原型示範</b><span>訂單來自同一個瀏覽器的 order.html。</span><button id="seedBtn">放入一筆示範訂單</button><button id="clearBtn">清空全部訂單</button></div>
+
+<main class="kitchen">
+  <header><h1>廚房</h1><span id="clock"></span></header>
+  <section>
+    <h2>待處理<span class="count" id="todoCount"></span></h2>
+    <div id="todo" class="ticket-grid" aria-live="polite"></div>
+  </section>
+  <section>
+    <h2>已完成<span class="count" id="doneCount"></span></h2>
+    <div id="done" class="ticket-grid"></div>
+  </section>
+</main>
+
+<script src="data.js"></script>
+<script>
+/* 廚房頁：每隔一段時間查一次訂單清單；按鈕把狀態往下推一步 */
+function ticket(o) {
+  const s = STATUS[o.status];
+  return `<div class="card ticket ${o.status}">
+    <div class="top"><span class="table">${o.tableNo} 號桌</span><span class="badge ${o.status}">${s.label}</span></div>
+    <ul>${o.items.map((l) => `<li><span>${l.name}</span><span>×${l.qty}</span></li>`).join('')}</ul>
+    <div class="top"><span class="time">#${o.id}・${timeText(o.createdAt)} 送出</span></div>
+    ${s.action ? `<button class="btn block big" data-id="${o.id}" data-to="${s.next}">${s.action}</button>` : ''}
+  </div>`;
+}
+function render() {
+  const all = FakeBackend.all().sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const todo = all.filter((o) => o.status !== 'completed');
+  const done = all.filter((o) => o.status === 'completed');
+  document.getElementById('todo').innerHTML = todo.length ? todo.map(ticket).join('') : '<div class="empty-row">目前沒有待處理的訂單</div>';
+  document.getElementById('done').innerHTML = done.length ? done.map(ticket).join('') : '<div class="empty-row">還沒有已完成的訂單</div>';
+  document.getElementById('todoCount').textContent = todo.length + ' 張';
+  document.getElementById('doneCount').textContent = done.length + ' 張';
+  const d = new Date();
+  document.getElementById('clock').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+document.querySelector('.kitchen').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-id]');
+  if (!b) return;
+  FakeBackend.advance(Number(b.dataset.id), b.dataset.to);
+  render();
+});
+document.getElementById('seedBtn').addEventListener('click', () => { FakeBackend.create(3, [{ id: 1, qty: 1 }]); render(); });
+document.getElementById('clearBtn').addEventListener('click', () => { FakeBackend.clear(); render(); });
+render();
+setInterval(render, 1000); // 原型 1 秒查一次方便示範；正式版 5 秒
+</script>
+</body>
+</html>

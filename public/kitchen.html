@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>廚房｜小森食堂</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+</head>
+<body>
+<main class="kitchen">
+  <header><h1>廚房</h1><span id="clock"></span></header>
+  <div class="banner warn" id="connErr" role="status">連線中斷，重新連線中</div>
+  <div class="banner danger" id="actionErr" role="alert"></div>
+  <section>
+    <h2>待處理<span class="count" id="todoCount"></span></h2>
+    <div id="todo" class="ticket-grid" aria-live="polite"><div class="empty-row">訂單讀取中</div></div>
+  </section>
+  <section>
+    <h2>已完成<span class="count" id="doneCount"></span></h2>
+    <div id="done" class="ticket-grid"></div>
+  </section>
+</main>
+
+<script src="common.js"></script>
+<script>
+/* 廚房頁：每 5 秒向後端查一次訂單清單；按鈕把狀態往下推一步 */
+const $ = (id) => document.getElementById(id);
+let orders = [];
+let lastSnapshot = ''; // 上一次畫面用的資料，沒變就不重畫，避免按到一半按鈕被換掉
+let pollTimer = null;
+let actionErrTimer = null;
+const busy = new Set(); // 正在送出改狀態請求的訂單編號，避免連按
+
+// 畫出一張訂單小卡
+function ticket(o) {
+  const s = STATUS[o.status];
+  const isBusy = busy.has(o.id);
+  return `<div class="card ticket ${o.status}">
+    <div class="top"><span class="table">${o.tableNo} 號桌</span><span class="badge ${o.status}">${s.label}</span></div>
+    <ul>${o.items.map((l) => `<li><span>${esc(l.name)}</span><span>×${l.qty}</span></li>`).join('')}</ul>
+    <div class="top"><span class="time">#${o.id}・${timeText(o.createdAt)} 送出</span></div>
+    ${s.action ? `<button class="btn block big" data-id="${o.id}" data-to="${s.next}" ${isBusy ? 'disabled' : ''}>${isBusy ? '處理中' : s.action}</button>` : ''}
+  </div>`;
+}
+
+// 依目前的訂單清單重畫待處理區與已完成區；資料和處理中狀態都沒變時不重畫
+function render() {
+  const snapshot = JSON.stringify([orders, [...busy]]);
+  if (snapshot === lastSnapshot) return;
+  lastSnapshot = snapshot;
+  const todo = orders.filter((o) => o.status !== 'completed');
+  const done = orders.filter((o) => o.status === 'completed');
+  $('todo').innerHTML = todo.length ? todo.map(ticket).join('') : '<div class="empty-row">目前沒有待處理的訂單</div>';
+  $('done').innerHTML = done.length ? done.map(ticket).join('') : '<div class="empty-row">還沒有已完成的訂單</div>';
+  $('todoCount').textContent = todo.length + ' 張';
+  $('doneCount').textContent = done.length + ' 張';
+}
+
+// 更新右上角的時鐘（台灣時間）
+function tick() { $('clock').textContent = timeText(new Date().toISOString()); }
+
+// 顯示一則操作失敗的提示，幾秒後自動收起
+function showActionError(msg) {
+  const el = $('actionErr');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(actionErrTimer);
+  actionErrTimer = setTimeout(() => el.classList.remove('show'), 6000);
+}
+
+// 向後端讀一次清單；連不上時保留上一次的清單並顯示提示
+async function refresh() {
+  clearTimeout(pollTimer);
+  const r = await api('/api/orders');
+  if (r.ok && Array.isArray(r.data)) {
+    orders = r.data;
+    $('connErr').classList.remove('show');
+    render();
+  } else {
+    $('connErr').classList.add('show');
+  }
+  pollTimer = setTimeout(refresh, POLL_MS);
+}
+
+$('todo').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-id]');
+  if (!b || b.disabled) return;
+  const id = Number(b.dataset.id);
+  busy.add(id); render();
+  const r = await api(`/api/orders/${id}/status`, { method: 'PATCH', body: { status: b.dataset.to } });
+  busy.delete(id);
+  if (!r.ok) {
+    if (r.network) showActionError('連不上伺服器，請再按一次。');
+    else showActionError((r.data && r.data.error) || '更新失敗，請再試一次。');
+  }
+  await refresh(); // 成功或失敗都重新讀一次清單，畫面和資料庫保持一致
+});
+
+tick(); setInterval(tick, 15000);
+refresh();
+</script>
+</body>
+</html>

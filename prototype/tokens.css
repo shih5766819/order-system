@@ -1,0 +1,45 @@
+/* 小森食堂 點餐系統原型：設計 Token（顏色、字體、圓角、間距都從這裡拿） */
+:root {
+  --color-bg: #FAF6EF;
+  --color-surface: #FFFFFF;
+  --color-ink: #2B2A28;
+  --color-ink-2: #5E5A54;
+  --color-muted: #8C867D;
+  --color-line: #E6DFD3;
+  --color-primary: #C8501E;
+  --color-primary-ink: #FFFFFF;
+  --color-primary-soft: #FBE9E0;
+  --color-ok: #2E7D4F;
+  --color-ok-soft: #E3F3E9;
+  --color-wait: #A66A00;
+  --color-wait-soft: #FFF2D6;
+  --color-info: #1F5FA8;
+  --color-info-soft: #E3EEFB;
+  --color-danger: #B3261E;
+  --color-danger-soft: #FBE6E4;
+  --color-disabled-bg: #E9E5DE;
+  --color-disabled-ink: #A39D93;
+
+  --font-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --text-xs: 13px;
+  --text-sm: 15px;
+  --text-md: 17px;
+  --text-lg: 20px;
+  --text-xl: 24px;
+  --text-2xl: 30px;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --shadow-card: 0 2px 10px rgba(60, 40, 20, .07);
+  --tap-min: 44px;
+}

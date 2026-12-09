@@ -1,0 +1,98 @@
+/* 小森食堂 點餐系統原型：元件樣式。顏色、字級、圓角一律用 tokens.css 的 Token。 */
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--color-bg); color: var(--color-ink); font-family: var(--font-body); font-size: var(--text-md); line-height: 1.5; }
+button { font-family: inherit; }
+
+/* 原型專用的狀態切換列：正式版不會有 */
+.proto-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); background: #2B2A28; color: #fff; font-size: var(--text-xs); }
+.proto-bar b { margin-right: var(--space-2); }
+.proto-bar button { border: 1px solid rgba(255,255,255,.4); background: transparent; color: #fff; border-radius: var(--radius-pill); padding: 4px 12px; font-size: var(--text-xs); cursor: pointer; }
+.proto-bar button.on { background: #fff; color: #2B2A28; }
+
+/* 手機版面（客人端） */
+.page { max-width: 480px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; padding: var(--space-4) var(--space-4) 120px; gap: var(--space-4); }
+.shop { display: flex; align-items: baseline; justify-content: space-between; }
+.shop h1 { margin: 0; font-size: var(--text-xl); }
+.shop span { font-size: var(--text-sm); color: var(--color-muted); }
+.section-title { margin: 0; font-size: var(--text-md); font-weight: 700; }
+
+.card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); padding: var(--space-4); }
+
+/* 桌號 */
+.field label { display: block; font-size: var(--text-sm); font-weight: 700; margin-bottom: var(--space-2); }
+.select { width: 100%; min-height: var(--tap-min); font-size: var(--text-md); font-family: inherit; padding: 0 var(--space-3); border: 1.5px solid var(--color-line); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-ink); }
+.select.error { border-color: var(--color-danger); border-width: 2px; }
+.field-error { display: none; margin-top: var(--space-2); font-size: var(--text-sm); color: var(--color-danger); font-weight: 700; }
+.field-error.show { display: block; }
+
+/* 菜單 */
+.menu { display: flex; flex-direction: column; gap: var(--space-3); }
+.menu-item { display: flex; align-items: center; gap: var(--space-3); }
+.menu-item .name { flex: 1; font-weight: 700; font-size: var(--text-lg); }
+.menu-item .price { color: var(--color-ink-2); font-size: var(--text-md); min-width: 76px; text-align: right; }
+.stepper { display: flex; align-items: center; gap: var(--space-2); }
+.stepper button { width: var(--tap-min); height: var(--tap-min); border-radius: 50%; border: 1.5px solid var(--color-primary); background: var(--color-surface); color: var(--color-primary); font-size: var(--text-xl); font-weight: 700; line-height: 1; cursor: pointer; }
+.stepper button:disabled { border-color: var(--color-line); color: var(--color-disabled-ink); cursor: default; }
+.stepper .qty { min-width: 24px; text-align: center; font-weight: 700; font-size: var(--text-lg); }
+
+/* 載入中、空的、出錯 */
+.state { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-6) var(--space-4); text-align: center; color: var(--color-ink-2); }
+.state strong { color: var(--color-ink); font-size: var(--text-lg); }
+.spinner { width: 36px; height: 36px; border-radius: 50%; border: 4px solid var(--color-line); border-top-color: var(--color-primary); animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+
+/* 按鈕 */
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap-min); padding: 0 var(--space-5); border-radius: var(--radius-md); border: 0; font-size: var(--text-md); font-weight: 700; cursor: pointer; background: var(--color-primary); color: var(--color-primary-ink); }
+.btn:disabled { background: var(--color-disabled-bg); color: var(--color-disabled-ink); cursor: not-allowed; }
+.btn.secondary { background: var(--color-surface); color: var(--color-primary); border: 1.5px solid var(--color-primary); }
+.btn.block { width: 100%; }
+.btn.big { min-height: 56px; font-size: var(--text-lg); }
+.btn:focus-visible, .select:focus-visible, .stepper button:focus-visible { outline: 3px solid var(--color-info); outline-offset: 2px; }
+
+/* 底部送出列 */
+.submit-bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--color-surface); border-top: 1px solid var(--color-line); padding: var(--space-3) var(--space-4) var(--space-4); }
+.submit-bar .inner { max-width: 448px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-2); }
+.submit-bar .sum { display: flex; justify-content: space-between; font-size: var(--text-sm); color: var(--color-ink-2); }
+.submit-bar .sum b { font-size: var(--text-lg); color: var(--color-ink); }
+.banner { display: none; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); font-size: var(--text-sm); font-weight: 700; }
+.banner.show { display: block; }
+.banner.danger { background: var(--color-danger-soft); color: var(--color-danger); border: 1.5px solid var(--color-danger); }
+.banner.warn { background: var(--color-wait-soft); color: var(--color-wait); border: 1.5px solid var(--color-wait); }
+
+/* 訂單狀態 */
+.status-card { text-align: center; padding: var(--space-6) var(--space-4); }
+.status-card .big { font-size: var(--text-xl); font-weight: 800; margin: var(--space-3) 0 var(--space-2); text-wrap: balance; }
+.status-card .hint { color: var(--color-ink-2); font-size: var(--text-sm); }
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 14px; border-radius: var(--radius-pill); font-size: var(--text-sm); font-weight: 700; border: 1.5px solid currentColor; }
+.badge.pending { background: var(--color-wait-soft); color: var(--color-wait); }
+.badge.preparing { background: var(--color-info-soft); color: var(--color-info); }
+.badge.completed { background: var(--color-ok-soft); color: var(--color-ok); }
+.steps { display: flex; align-items: center; justify-content: center; gap: var(--space-2); margin-top: var(--space-4); font-size: var(--text-xs); color: var(--color-muted); }
+.steps .dot { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--color-line); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; background: var(--color-surface); }
+.steps .on .dot { border-color: var(--color-primary); background: var(--color-primary); color: #fff; }
+.steps .on { color: var(--color-ink); font-weight: 700; }
+.steps .bar { width: 28px; height: 2px; background: var(--color-line); }
+.steps span.s { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+.rows { display: flex; flex-direction: column; gap: var(--space-2); }
+.rows .r { display: flex; justify-content: space-between; gap: var(--space-3); }
+.rows .r.total { border-top: 1px solid var(--color-line); padding-top: var(--space-3); margin-top: var(--space-2); font-weight: 800; font-size: var(--text-lg); }
+.meta { display: flex; justify-content: space-between; color: var(--color-ink-2); font-size: var(--text-sm); margin-bottom: var(--space-3); }
+
+/* 廚房頁（平板橫向） */
+.kitchen { max-width: 1180px; margin: 0 auto; padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-5); }
+.kitchen header { display: flex; align-items: baseline; justify-content: space-between; }
+.kitchen h1 { margin: 0; font-size: var(--text-2xl); }
+.kitchen h2 { margin: 0 0 var(--space-3); font-size: var(--text-xl); }
+.kitchen .count { color: var(--color-muted); font-size: var(--text-md); font-weight: 400; margin-left: var(--space-2); }
+.ticket-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-4); }
+.ticket { display: flex; flex-direction: column; gap: var(--space-3); border-left: 8px solid var(--color-wait); }
+.ticket.preparing { border-left-color: var(--color-info); }
+.ticket.completed { border-left-color: var(--color-ok); opacity: .8; }
+.ticket .top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.ticket .table { font-size: var(--text-2xl); font-weight: 800; }
+.ticket .no { color: var(--color-muted); font-size: var(--text-sm); }
+.ticket ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: var(--text-lg); }
+.ticket li { display: flex; justify-content: space-between; }
+.ticket .time { color: var(--color-muted); font-size: var(--text-sm); }
+.empty-row { padding: var(--space-5); text-align: center; color: var(--color-muted); border: 2px dashed var(--color-line); border-radius: var(--radius-lg); }

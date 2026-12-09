@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>點餐｜小森食堂</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+</head>
+<body>
+<main class="page">
+  <div class="shop"><h1>小森食堂</h1><span>桌邊點餐</span></div>
+
+  <div class="card field">
+    <label for="tableNo">桌號</label>
+    <select id="tableNo" class="select" aria-describedby="tableErr">
+      <option value="">請選擇桌號</option>
+    </select>
+    <div class="field-error" id="tableErr" role="alert">請選擇桌號</div>
+  </div>
+
+  <h2 class="section-title">菜單</h2>
+  <div class="card" id="menuBox" aria-live="polite"></div>
+</main>
+
+<div class="submit-bar">
+  <div class="inner">
+    <div class="banner danger" id="submitErr" role="alert">送出失敗，請再試一次</div>
+    <div class="sum"><span id="sumCount">還沒選餐點</span><span>合計 <b id="sumTotal">NT$0</b></span></div>
+    <button class="btn block big" id="submitBtn" disabled>送出訂單</button>
+  </div>
+</div>
+
+<script src="common.js"></script>
+<script>
+/* 點餐頁：事件（點擊）→ 狀態（記住的值）→ 畫面（照值重畫） */
+
+// ── 狀態：程式記住的值 ──
+const state = {
+  menuState: 'loading', // loading｜ok｜empty｜error
+  menu: [],             // 後端給的菜單
+  menuError: '',        // 菜單載入失敗的原因
+  tableNo: null,        // 還沒選是 null
+  cart: {},             // { 餐點編號: 數量 }
+  sending: false,
+};
+
+const $ = (id) => document.getElementById(id);
+
+// 依目前狀態重畫菜單區與底部列
+function render() {
+  const box = $('menuBox');
+  if (state.menuState === 'loading') {
+    box.innerHTML = '<div class="state"><div class="spinner" aria-hidden="true"></div><strong>菜單載入中</strong></div>';
+  } else if (state.menuState === 'empty') {
+    box.innerHTML = '<div class="state"><strong>今天的餐點都賣完了</strong><span>歡迎明天再來。</span></div>';
+  } else if (state.menuState === 'error') {
+    box.innerHTML = `<div class="state"><strong>菜單載入失敗</strong><span>${esc(state.menuError)}</span><button class="btn secondary" id="retryBtn">重試</button></div>`;
+    $('retryBtn').addEventListener('click', loadMenu);
+  } else {
+    box.innerHTML = '<div class="menu">' + state.menu.map((m) => {
+      const q = state.cart[m.id] || 0;
+      return `<div class="menu-item">
+        <span class="name">${esc(m.name)}</span><span class="price">${money(m.price)}</span>
+        <div class="stepper">
+          <button data-minus="${m.id}" aria-label="${esc(m.name)} 減一份" ${q === 0 ? 'disabled' : ''}>−</button>
+          <span class="qty" aria-label="${esc(m.name)} 數量">${q}</span>
+          <button data-plus="${m.id}" aria-label="${esc(m.name)} 加一份" ${q >= MAX_QTY ? 'disabled' : ''}>＋</button>
+        </div></div>`;
+    }).join('') + '</div>';
+  }
+  const lines = cartLines();
+  const count = lines.reduce((s, l) => s + l.qty, 0);
+  const total = lines.reduce((s, l) => s + l.price * l.qty, 0);
+  $('sumCount').textContent = count ? `已選 ${count} 份` : '還沒選餐點';
+  $('sumTotal').textContent = money(total);
+  const btn = $('submitBtn');
+  btn.disabled = count === 0 || state.sending || state.menuState !== 'ok';
+  btn.textContent = state.sending ? '送出中' : '送出訂單';
+}
+
+// 把購物車整理成「有點的品項」清單（只算菜單上還有的）
+function cartLines() {
+  return state.menu
+    .filter((m) => (state.cart[m.id] || 0) > 0)
+    .map((m) => ({ id: m.id, price: m.price, qty: state.cart[m.id] }));
+}
+
+// 顯示或隱藏送出失敗的橫幅
+function showSubmitError(msg) {
+  const el = $('submitErr');
+  if (msg) { el.textContent = msg; el.classList.add('show'); } else { el.classList.remove('show'); }
+}
+
+// 向後端讀菜單，依結果切換成功、空的、出錯三種畫面
+async function loadMenu() {
+  state.menuState = 'loading'; render();
+  const r = await api('/api/menu');
+  if (r.network) {
+    state.menuState = 'error'; state.menuError = '連不上伺服器，請確認網路後再試一次。';
+  } else if (!r.ok || !Array.isArray(r.data)) {
+    state.menuState = 'error'; state.menuError = (r.data && r.data.error) || '伺服器暫時出了問題，請再試一次。';
+  } else {
+    state.menu = r.data;
+    state.menuState = r.data.length ? 'ok' : 'empty';
+  }
+  render();
+}
+
+// ── 事件：接收點擊，改掉狀態，再重畫 ──
+$('menuBox').addEventListener('click', (e) => {
+  const plus = e.target.closest('[data-plus]');
+  const minus = e.target.closest('[data-minus]');
+  if (!plus && !minus) return;
+  const id = (plus || minus).dataset[plus ? 'plus' : 'minus'];
+  const q = state.cart[id] || 0;
+  state.cart[id] = plus ? Math.min(MAX_QTY, q + 1) : Math.max(0, q - 1);
+  if (state.cart[id] === 0) delete state.cart[id];
+  showSubmitError('');
+  render();
+  // 重畫後把焦點放回同一顆按鈕，鍵盤可以連續按；按鈕停用時改放另一顆
+  const sel = plus ? `[data-plus="${id}"]` : `[data-minus="${id}"]`;
+  const other = plus ? `[data-minus="${id}"]` : `[data-plus="${id}"]`;
+  const target = document.querySelector(sel);
+  (target && !target.disabled ? target : document.querySelector(other))?.focus();
+});
+
+$('tableNo').addEventListener('change', (e) => {
+  state.tableNo = e.target.value ? Number(e.target.value) : null;
+  if (state.tableNo) { $('tableErr').classList.remove('show'); $('tableNo').classList.remove('error'); $('tableNo').removeAttribute('aria-invalid'); }
+});
+
+$('submitBtn').addEventListener('click', async () => {
+  if (state.sending) return;
+  if (!state.tableNo) {            // AC-03：沒選桌號，不送出
+    $('tableErr').classList.add('show');
+    $('tableNo').classList.add('error');
+    $('tableNo').setAttribute('aria-invalid', 'true');
+    $('tableNo').focus();
+    return;
+  }
+  const items = cartLines().map((l) => ({ menuItemId: l.id, qty: l.qty }));
+  if (!items.length) return;
+  state.sending = true; showSubmitError(''); render();
+  const r = await api('/api/orders', { method: 'POST', body: { tableNo: state.tableNo, items } });
+  if (r.ok && r.data && r.data.id) {
+    location.href = 'status.html?id=' + r.data.id;
+    return;
+  }
+  state.sending = false;           // AC-09：送出失敗，桌號與已選的餐點保留
+  if (!r.network && r.status === 400 && r.data && r.data.error) showSubmitError('送出失敗：' + r.data.error);
+  else showSubmitError('送出失敗，請再試一次');
+  render();
+});
+
+TABLES.forEach((t) => { const o = document.createElement('option'); o.value = t; o.textContent = t + ' 號桌'; $('tableNo').appendChild(o); });
+loadMenu();
+</script>
+</body>
+</html>

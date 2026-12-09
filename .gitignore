@@ -1,0 +1,11 @@
+# 金鑰：絕對不能進版本紀錄
+.env
+
+# 套件：用 npm install 就能重新下載
+node_modules/
+
+# Playwright 測試報告
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
